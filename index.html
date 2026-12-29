@@ -1,15 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night Haul</title></head><body><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:600 18px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
-#hud{position:fixed;inset:16px 20px auto;display:flex;justify-content:space-between;font-size:30px;font-weight:800;text-shadow:0 2px 8px #0008;pointer-events:none;font-variant-numeric:tabular-nums}#hud span+span{font-size:18px;opacity:.85}
-#msg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:10px;padding:20px;background:#0006;cursor:pointer}#msg[hidden]{display:none}#msg h1{font-size:clamp(38px,8vw,76px);line-height:1;margin:0;letter-spacing:-.02em}#msg p{margin:0 auto;max-width:30em}#msg b{justify-self:center;margin-top:12px;background:#fff;color:#111;padding:12px 26px;border-radius:99px}</style>
-<div id="hud"><span id="score"></span><span id="side"></span></div><div id="msg"></div>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night Haul</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Display;src:url('./assets/display.woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Body;src:url('./assets/body.woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#061627;--accent:#ffcb75;--face:820 1em/1 Display,system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:var(--ink);color:#fffefa;font:600 18px/1.4 Body,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;inset:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) auto max(18px,env(safe-area-inset-left));display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;font-variant-numeric:tabular-nums}
+#hud span{padding:9px 16px;background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:0 3px 16px #07152d27,inset 0 0 0 1px #ffffff33;border-radius:14px}
+#hud #score{font:var(--face);font-size:clamp(29px,4.25vw,48px);min-width:1em;text-align:center;line-height:1.05}
+#score:before{content:'SCORE';display:block;color:var(--accent);font:800 10px Body;letter-spacing:.18em;margin-bottom:3px}
+#side{font:800 clamp(14px,2.2vw,21px) Body;color:var(--accent)}
+#side:empty, #msg[hidden],body:has(#msg:not([hidden])) #hud{display:none}
+#msg{position:fixed;inset:0;display:flex;flex-flow:column;align-items:flex-start;justify-content:center;gap:clamp(10px,2.7vh,24px);padding:0 7vw;cursor:pointer;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 96%,transparent),color-mix(in srgb,var(--ink) 78%,transparent) 24%,transparent 65%);text-shadow:0 2px 12px #05162a80}
+#msg:before{content:'Night fishing';color:var(--accent);text-transform:uppercase;letter-spacing:.24em;font:800 clamp(11px,1.25vw,16px) Body;border-top:3px solid;padding-top:9px}
+#msg h1{font:var(--face);font-size:clamp(54px,min(8.7vw,15vh),140px);max-width:5.6em;text-wrap:balance;letter-spacing:-.045em;line-height:.92;margin:0;text-shadow:0 .045em var(--ink),0 5px 30px #0003}
+#msg p{font-size:clamp(16px,1.6vw,22px);margin:0;max-width:min(31vw,17em);text-wrap:pretty}
+#msg b{display:inline-flex;align-items:center;gap:1.45em;color:var(--ink);background:var(--accent);padding:.74em 1.45em;border-radius:50px;font:850 clamp(17px,1.6vw,22px) Body;box-shadow:0 4px 0 color-mix(in srgb,var(--accent),black 30%),0 8px 24px #0003;text-shadow:none}
+#msg b:after{content:'';width:0;height:0;border-left:.6em solid;border-top:.38em solid transparent;border-bottom:.38em solid transparent}
+#msg b:hover{filter:brightness(1.1)}
+h1{font-variation-settings:"opsz" 75,"SOFT" 25} #msg h1{max-width:4em}
+@media(max-aspect-ratio:1/1){#msg{text-align:center;align-items:center;justify-content:flex-start;padding:10vh 5vw max(8vh,env(safe-area-inset-bottom));background:linear-gradient(180deg,var(--ink),#07142c88 28%,transparent 48%,transparent 55%,#07142cc9 76%,var(--ink))}#msg h1{font-size:min(14vw,9vh);max-width:95%;line-height:1}#msg p{margin-top:auto;max-width:19em;font-size:clamp(15px,4.5vw,19px)}}
+@media(max-height:460px){#msg{padding:0 6vw;gap:8px;justify-content:center;background:#0517279c}#msg:before{display:none}#msg h1{font-size:min(10vw,15vh);max-width:none}#msg p{max-width:23em;margin:0;font-size:15px}#msg b{padding:.45em 1.25em}#hud{inset:8px 10px auto}#hud #score{font-size:24px}#hud span{padding:6px 12px}}
+@media(prefers-reduced-motion:no-preference){#msg h1{animation:arrive .46s ease-out}#msg b{transition:filter .2s} @keyframes arrive{from{opacity:.4;transform:translateY(7px)}}}
+</style></head><body>
+<div id="hud"><span id="score"></span><span id="side"></span></div>
+<div id="msg"><h1>Night Haul</h1><p>Steer with arrows or drag. Net the glowing fish and dodge the mines.</p><b>Set sail</b></div>
+<script>
+// Keep the first gesture while local modules and fonts load.
+let firstInput = null;
+function remember(e) { if(e.type==='pointerdown'||/Space|Enter|Arrow|Key[WASD]/.test(e.code)) firstInput=e; }
+addEventListener('pointerdown',remember);addEventListener('keydown',remember);
+</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script>
 window.Kit = (THREE, o) => {
   const $ = (i) => document.getElementById(i), keys = {}, ptr = { x: 0, y: 0, down: false };
-  const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(r.domElement);
+  const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 1.6)); r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(r.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(o.fov || 55, 1, 0.1, 600);
   const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = (o.fov || 55) * (cam.aspect < 1 ? 1.35 : 1); cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-  let ac, on = false, over = 0, score = 0, best = +(localStorage.getItem('best') || 0);
+  let ac, on = false, over = -Infinity, score = 0, best = +(localStorage.getItem('best') || 0);
   const k = { scene, cam, r, keys, ptr, get on() { return on; },
     beep(f, d = 0.12, type = 'triangle', v = 0.12, to = f) { if (!ac) return; const g = ac.createGain(), s = ac.createOscillator(), t = ac.currentTime; s.type = type; s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(g).connect(ac.destination); s.start(); s.stop(t + d); },
     score(n) { score = n; $('score').textContent = n.toLocaleString('en-US'); }, side(t) { $('side').textContent = t; },
@@ -21,53 +55,209 @@ window.Kit = (THREE, o) => {
   const mv = (e) => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / innerHeight * 2; };
   addEventListener('pointermove', mv); addEventListener('pointerdown', (e) => { mv(e); ptr.down = true; ptr.touch = e.pointerType !== 'mouse'; if (!on) start(); else o.press?.(k, 'Tap'); }); addEventListener('pointerup', () => { ptr.down = false; });
   k.left = () => keys.ArrowLeft || keys.KeyA; k.right = () => keys.ArrowRight || keys.KeyD; k.up = () => keys.ArrowUp || keys.KeyW; k.down = () => keys.ArrowDown || keys.KeyS;
-  card(o.title, o.how, 'Play'); k.score(0); let last = performance.now();
-  k.run = () => r.setAnimationLoop((t) => { const dt = Math.min(0.04, Math.max(0, (t - last) / 1000)); last = t; o.frame(k, dt, t / 1000); r.render(scene, cam); });
+  card(o.title, "Steer with arrows or drag. Net the glowing fish and dodge the mines.", "Set sail"); k.score(0); let last = performance.now();
+  k.run = () => { removeEventListener("keydown",remember); removeEventListener("pointerdown",remember); if (firstInput) { start(); firstInput=null; } r.setAnimationLoop((t) => { const dt = Math.min(0.04, Math.max(0, (t - last) / 1000)); last = t; o.frame(k, dt, t / 1000); r.render(scene, cam); k.quality?.(dt); }); };
   return k;
 };
 </script>
 
 <script type="module">
 import * as THREE from 'three';
-const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, flatShading: true, ...o }), box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b; };
-let fish = [], mines = [], bits = [], boat, x, z, v, hp, score, hurt, turn;
-const k = Kit(THREE, { title: 'Night Haul', how: 'Steer with the arrow keys or your finger. Net the glowing shoals. Miss the mines.', fov: 50, shadows: true, start() { x = z = turn = 0; v = 13; hp = 3; score = hurt = 0; for (const o of [...fish, ...mines]) k.scene.remove(o); fish = []; mines = []; for (let i = 0; i < 16; i++) spawn(-34 - i * 9); lives(); }, frame });
-const { scene, cam } = k; scene.background = new THREE.Color(0x0a2438); scene.fog = new THREE.Fog(0x0a2438, 45, 125);
-scene.add(new THREE.HemisphereLight(0x7fb4d8, 0x123a52, 2.3));
-const moon = new THREE.DirectionalLight(0xbfd9ff, 1.7); moon.position.set(-14, 26, -12); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(moon, moon.target);
-const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: 0xffefc4, fog: false })); scene.add(disc);
-const seaG = new THREE.PlaneGeometry(170, 190, 68, 76); seaG.rotateX(-Math.PI / 2); const base = seaG.attributes.position.array.slice(), sea = new THREE.Mesh(seaG, M(0x12597a, { roughness: .42, metalness: .1 })); scene.add(sea);
+import {studio, V, TAU, reduce, tex, mat, surface, flat, part, box, oval, rod, bake, glow, sparks} from './studio.js';
+let fish = [], mines = [], boat, x, z, v, hp, score, hurt, turn;
+const k = Kit(THREE, { title: 'Night Haul', how: 'Steer with the arrow keys or your finger. Net the glowing shoals. Miss the mines.', fov: 50, shadows: false, start() { x = z = turn = 0; v = 13; hp = 3; score = hurt = 0; for (const o of [...fish, ...mines]) k.scene.remove(o); fish = []; mines = []; for (let i = 0; i < 16; i++) spawn(-34 - i * 9); lives(); }, frame });
+
+const {scene,cam}=k;
+studio(k,0x7097cf,0x0c1a38,1.03);
+scene.background=new THREE.Color(0x0d1b2e);
+scene.fog=new THREE.FogExp2(0x0a192b,.013);
+scene.add(new THREE.HemisphereLight(0xb8d7ff,0x6a544d,1.75));
+const moon=new THREE.DirectionalLight(0xc7e1ff,2.7);
+scene.add(moon,moon.target);
+const lampLight=new THREE.PointLight(0xffa745,11,5);
+const splash=sparks(scene);
 const wave = (a, b, t) => Math.sin(a * .33 + t * 1.3) * .42 + Math.sin(b * .27 - t * 1.1) * .5 + Math.sin((a + b) * .15 + t * .7) * .45;
-boat = new THREE.Group();
-const hs = new THREE.Shape(); hs.moveTo(-1.25, 2.4); hs.lineTo(1.25, 2.4); hs.lineTo(1.4, -1); hs.quadraticCurveTo(1.2, -2.9, 0, -3.8); hs.quadraticCurveTo(-1.2, -2.9, -1.4, -1); hs.closePath();
-const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 1.1, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 1 }), M(0xd8432b)); hull.rotation.x = Math.PI / 2; hull.position.y = 1.15; hull.castShadow = true;
-const deck = new THREE.Mesh(new THREE.ShapeGeometry(hs), M(0xc99a5b)); deck.rotation.x = Math.PI / 2; deck.material.side = THREE.DoubleSide; deck.position.y = 1.34;
-boat.add(hull, deck, box(1.7, 1.5, 1.6, M(0xf6efe0), 0, 2.1, .2), box(2, .2, 1.9, M(0x17435a), 0, 2.95, .2), box(1.3, .5, .06, M(0xffe08a, { emissive: 0xffc94a, emissiveIntensity: 1.6 }), 0, 2.35, -.63), box(.12, 3, .12, M(0x2a2a2a), 0, 3.4, 1.3), box(3.6, .1, .1, M(0x2a2a2a), 0, 3.4, 1.9), box(.4, .8, .4, M(0xffc400), .5, 3.4, .5));
-const net = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.4, 10, 4, true), new THREE.MeshBasicMaterial({ color: 0xffd98a, wireframe: true, transparent: true, opacity: .55 })); net.rotation.x = -Math.PI / 2; net.position.set(0, .5, 4.6); boat.add(net);
-const lamp = new THREE.SpotLight(0xffe2a0, 420, 60, .5, .7, 1.4); lamp.position.set(0, 4, -1); lamp.target.position.set(0, 0, -18); boat.add(lamp, lamp.target); scene.add(boat);
-const fg = new THREE.ConeGeometry(.3, 1, 5); fg.rotateX(Math.PI / 2); const kinds = [[0x5ff2d0, 10], [0xffd24a, 25], [0xff7ac8, 60]], fm = kinds.map(([c]) => M(c, { emissive: c, emissiveIntensity: 1.1 })), glow = kinds.map(([c]) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
-const mg = new THREE.IcosahedronGeometry(1, 1), sg = new THREE.ConeGeometry(.17, .6, 5), mm = M(0x1a1f29, { metalness: .4 }), red = M(0xff3b30, { emissive: 0xff2010, emissiveIntensity: 2 });
-function spawn(at) {
-  const level = Math.min(1, -at / 1500), px = x + (Math.random() - .5) * 46;
-  if (Math.random() < .42 + level * .22) { const m = new THREE.Group(), b = new THREE.Mesh(mg, mm); b.castShadow = true; m.add(b); for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) { const s = new THREE.Mesh(sg, mm); s.position.set(...d).multiplyScalar(1.15); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d)); m.add(s); } const l = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 8), red); l.position.set(.5, .95, 0); m.add(l); m.userData.l = l; m.position.set(px, 0, at); scene.add(m); mines.push(m); }
-  const r = Math.random(), t = r < .6 ? 0 : r < .9 ? 1 : 2, s = new THREE.Group(); for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(fg, fm[t]); f.position.set(Math.cos(i * .9) * (.6 + i % 3 * .45), 0, Math.sin(i * .9) * (.6 + i % 3 * .45)); f.rotation.y = -i * .9; s.add(f); }
-  const g = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), glow[t]); g.rotation.x = -Math.PI / 2; g.position.y = .25; s.add(g); s.userData.t = t; s.position.set(x + (Math.random() - .5) * 44, 0, at - 4); scene.add(s); fish.push(s);
+const seaG=new THREE.PlaneGeometry(170,190,136,152).rotateX(-Math.PI/2);
+// The vertex equation below mirrors wave() above, including the phase on each axis.
+const water={clock:{value:0},ship:{value:new V()},heading:{value:0},foam:{value:tex('foam')}};
+// The same analytical height field drives the vessel, shoals, mines and sea. Texture space
+// is absolute even as the underlying geometry is recentered in 2.5 unit steps.
+const sea=part(scene,seaG,new THREE.ShaderMaterial({uniforms:water,
+ vertexShader:`
+ varying vec3 p; uniform float clock;
+ void main(){p=(modelMatrix*vec4(position,1.)).xyz;
+ p.y=sin(p.x*.33+clock*1.3)*.42+sin(p.z*.27-clock*1.1)*.5+sin((p.x+p.z)*.15+clock*.7)*.45;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ fragmentShader:`
+ varying vec3 p;uniform vec3 ship;uniform float clock,heading;uniform sampler2D foam;
+ void main(){
+   vec2 uv=p.xz, d=uv-ship.xz;float t=clock;
+   float w=texture2D(foam,uv*vec2(.057,.13)+vec2(.012,-.013)*t).r;
+   float q=texture2D(foam,uv.yx*vec2(.23,.103)+vec2(.016,.009)*t).r;
+   float a=cos(p.x*.33+t*1.3), b=cos(p.z*.27-t*1.1),c=cos((p.x+p.z)*.15+t*.7);
+   vec3 N=normalize(vec3(-.14*a-.0675*c+.07*(w-q),1.,-.135*b-.0675*c+.15*(w+q-.23)));
+   vec3 V=normalize(cameraPosition-p);
+   float edge=pow(1.-max(0.,dot(N,V)),3.);
+   float rip=sin(3.4*uv.y+2.1*sin(uv.x*1.15+t+q*12.)+q*31.+w*17.+t);
+   vec3 col=mix(vec3(.002,.008,.022),vec3(.009,.047,.097),clamp(.38+.33*p.y+.65*N.z,.03,1.));
+   col+=vec3(.033,.09,.155)*edge+vec3(.009,.024,.046)*(w+.45*q);
+   float path=d.x+min(23.,10.+.29*abs(d.y)) + 1.95*rip;
+   float chop=texture2D(foam,vec2(uv.x*.095,uv.y*.62)+.06*t).r;
+   float wind=texture2D(foam,uv*vec2(.034,.16)-.021*t).r;
+   float glint=exp(-pow(abs(path)/max(2.,4.-d.y*.135),2.))*pow(clamp(.1+1.55*N.z+.17*rip+w*.87+chop*.94+wind*.8,.0,1.),4.);
+   col*=.64; col+=vec3(.65,.95,1.43)*glint*1.8;
+   col+=vec3(.05,.11,.23)*pow(chop+.55*wind,1.55)*(.58+1.5*N.z);
+   col+=vec3(.07,.14,.24)*(.1+wind+q)*smoothstep(.25,1.05,p.y);
+   col+=vec3(.17,.32,.44)*smoothstep(.63,1.23,p.y)*w*(.3+q);
+   d=mat2(cos(heading),sin(heading),-sin(heading),cos(heading))*d;
+   float aft=d.y;
+   float wake=abs(abs(d.x)-1.12-.43*(aft+1.8)-w*.45);
+   col+=vec3(.58,.86,1.12)*smoothstep(-3.,1.,aft)*exp(-wake*1.4)*(.05+2.85*w+q+chop*.77)*exp(-abs(aft)*.069);
+   col+=vec3(.14,.4,.51)*smoothstep(1.5,3.,aft)*exp(-abs(d.x)*.86-abs(aft)*.14)*q;
+   float beam=(1.-smoothstep(.05,.42,abs(d.x)/max(1.,-d.y)))*smoothstep(2.,8.,-d.y)*(1.-smoothstep(8.,22.,-d.y));
+   col+=vec3(.42,.29,.13)*beam*(.22+w+.36*q);
+   col=mix(col,vec3(.009,.024,.049),smoothstep(47.,119.,distance(cameraPosition,p)));
+   gl_FragColor=vec4(col,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+ }`}));
+const disc=part(scene,new THREE.PlaneGeometry(14,14),flat(0xfff7e8,{map:tex('moon'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+const mist=part(scene,new THREE.PlaneGeometry(460,46),flat(0x9eb1cc,{map:tex('clouds'),transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+boat=new THREE.Group();scene.add(boat);
+const oak=surface('deck',0xc69c75,.5),red=surface('hull',0xffab95,.42),iron=surface('iron',0xffdcc7,.5,{metalness:.43}),trim=mat(0x293740,{metalness:.45}),ivory=mat(0xf1d9ab),brass=mat(0xbb8445,{metalness:.52}),glass=flat(0xffcd6a,{toneMapped:false});
+const fittings=new THREE.Group();boat.add(fittings);
+const outline=[[-1.20,2.38],[1.20,2.38],[1.38,.5],[1.36,-.99],[1.03,-2.18],[.49,-3.15],[0,-3.67],[-.49,-3.15],[-1.03,-2.18],[-1.36,-.99],[-1.38,.5]];
+const hull=new THREE.BufferGeometry(),points=[],uvs=[];
+for(let i=0;i<outline.length;i++){
+ const a=outline[i],b=outline[(i+1)%outline.length],l=Math.hypot(a[0]-b[0],a[1]-b[1]);
+ for(const [j,h] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
+   const [u,v]=j?b:a;
+   points.push(u*(h?1:.78),h?1.29+Math.max(0,-v-1.6)*.19:-.82,v*(h?1:.86));uvs.push(j*l/3.4,h);
+ }
+ for(let j of [0,.46])rod(fittings,j?brass:ivory,[a[0],1.34+j+Math.max(0,-a[1]-1.6)*.19,a[1]],[b[0],1.34+j+Math.max(0,-b[1]-1.6)*.19,b[1]],j?.027:.074);
+ rod(fittings,trim,[a[0],1.29,a[1]],[a[0],1.80+Math.max(0,-a[1]-1.6)*.19,a[1]],.035);
+}
+hull.setAttribute('position',new THREE.Float32BufferAttribute(points,3));hull.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));hull.computeVertexNormals();
+red.side=THREE.DoubleSide;part(fittings,hull,red);
+const shape=new THREE.Shape(outline.map(([x,y])=>new THREE.Vector2(x,-y)));
+const deck=new THREE.ShapeGeometry(shape);deck.rotateX(-Math.PI/2);
+for(let i=0;i<deck.attributes.uv.count;i++){const u=deck.attributes.position;deck.attributes.uv.setXY(i,u.getZ(i)/4,u.getX(i)/2.7)}
+part(fittings,deck,oak,0,1.29,0);
+box(fittings,ivory,1.82,1.46,1.75,0,2.01,-.35);
+box(fittings,trim,2.04,.16,2.12,0,2.83,-.35);box(fittings,red,2,.08,2.03,0,2.94,-.35);
+box(fittings,trim,1.68,.78,.06,0,2.19,.54);
+for(let i=-1;i<=1;i++)box(fittings,glass,.47,.58,.07,i*.52,2.19,.56);
+for(const s of [-1,1]){
+ box(fittings,glass,.04,.52,1.18,s*.92,2.2,-.35);
+ rod(fittings,trim,[1.04*s,1.29,1.68],[1.04*s,3.42,1.68],.045);
+ rod(fittings,trim,[1.04*s,3.42,1.68],[0,5.03,-.32],.024);
+ rod(fittings,trim,[1.05*s,1.37,-1.4],[0,4.91,-.32],.022);
+ rod(fittings,brass,[1.17*s,1.31,2.22],[1.17*s,2.04,2.22],.067);
+ for(let j=0;j<3;j++){const tire=part(fittings,new THREE.TorusGeometry(.2,.066,7,15),trim,s*1.34,.97,1.8-j*1.27);tire.rotation.y=Math.PI/2}
+}
+rod(fittings,trim,[-1.68,3.42,1.68],[1.68,3.42,1.68],.065);
+rod(fittings,trim,[0,2.94,-.32],[0,5.17,-.32],.065);
+rod(fittings,brass,[.56,2.94,-.17],[.56,3.79,-.17],.21);
+rod(fittings,trim,[.56,3.72,-.17],[.56,3.92,-.17],.22);
+rod(fittings,trim,[0,4.4,-.32],[0,4.4,-.83],.19);oval(fittings,glass,.17,.17,.075,0,4.4,-.84);
+oval(fittings,glass,.1,.1,.1,0,5.17,-.32);
+box(fittings,oak,1.28,.42,.78,0,1.51,1.46);
+bake(fittings);
+lampLight.position.set(0,2.44,1.18);boat.add(lampLight);
+glow(boat,0xff9f30,3.9,.45,0,2.23,.75);
+glow(boat,0xffd793,2.6,.64,0,4.4,-.83);
+const cone=part(boat,new THREE.ConeGeometry(3.9,15.4,24,1,true),flat(0xffdf94,{transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.013,blending:THREE.AdditiveBlending}));
+cone.rotation.x=1.26;cone.position.set(0,2.07,-8.15);
+glow(boat,0xffd38c,6.2,.26,0,3.73,-2.2);
+const net=new THREE.Group();boat.add(net);net.position.z=2.38;
+const meshTex=tex('net');meshTex.repeat.set(4,3);
+const sack=part(net,new THREE.CylinderGeometry(1.12,.72,3.53,24,9,true),flat(0xbda993,{map:meshTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.16}));
+const verts=sack.geometry.attributes.position;
+for(let i=0;i<verts.count;i++){const u=.5-verts.getY(i)/3.53;verts.setXYZ(i,verts.getX(i)*(1+.48*Math.sin(Math.PI*u)),1.22-.32*u+.61*verts.getZ(i),3.53*u)}
+for(const side of [-1,1])rod(net,brass,[side*1.17,2.04,-.16],[side*1.12,1.22,0],.032);
+for(const [z0,rad,y0] of [[0,1.12,1.22],[3.53,.72,.90]]){const loop=part(net,new THREE.TorusGeometry(rad,.038,5,28),brass,0,y0,z0);loop.scale.y=.61}
+const kinds=[[0x64ffe0,10],[0xffd34e,25],[0xff83bc,60]];
+const sprites=kinds.map(([c],i)=>flat(0xffffff,{map:tex('fish'+i),side:THREE.DoubleSide,transparent:true,alphaTest:.09,depthWrite:false,toneMapped:false}));
+const catchFish=[];
+for(let i=0;i<9;i++){
+ const fin=part(net,new THREE.PlaneGeometry(.81,.34),sprites[i%3],.6*Math.sin(i*4),1.08+.09*Math.sin(i*5),1+i*.27);
+ fin.rotation.set(-.85,0,i*1.77);catchFish.push(fin);
+}
+const catchLight=glow(net,0x65ffdc,3,.72,0,1.26,2.2);
+const proto=new THREE.Group();
+oval(proto,iron,1,1,1);
+for(let i=0;i<8;i++){let a=i*Math.PI/4;
+ const spike=part(proto,new THREE.ConeGeometry(.18,.58,7),iron,1.16*Math.cos(a),i%2?.43:.15,1.16*Math.sin(a));spike.quaternion.setFromUnitVectors(new V(0,1,0),spike.position.clone().normalize())}
+for(let i=0;i<2;i++){const band=part(proto,new THREE.TorusGeometry(1,.049,6,20),brass);band.rotation.x=i?Math.PI/2:0}
+rod(proto,trim,[0,.78,0],[0,1.18,0],.27);
+bake(proto);
+const signal=flat(0xff4421,{toneMapped:false});
+const schools=kinds.map(([c],j)=>{
+ const cluster=new THREE.Group(),strand=new THREE.Group();
+ for(let i=0;i<7;i++){
+   const a=i*.898,r=1.13+i%3*.35;
+   const f=part(strand,new THREE.PlaneGeometry([1.37,1.45,1.64][j],[.64,.89,.8][j]),sprites[j],Math.cos(a)*r,0,Math.sin(a)*r);
+   f.rotation.order='YXZ';f.rotation.set(-Math.PI/2,-a-Math.PI/2,0);
+ }
+ bake(strand);cluster.add(strand);
+ // Project the fish back onto the undulating surface so they never vanish behind crests.
+ const fishMat=sprites[j].clone();
+ fishMat.onBeforeCompile=shader=>{
+   shader.uniforms.fishTime=water.clock;
+   shader.vertexShader='uniform float fishTime;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+     vec4 worldFish=modelMatrix*vec4(transformed,1.);
+     float ft=fishTime;
+     worldFish.y=sin(worldFish.x*.33+ft*1.3)*.42+sin(worldFish.z*.27-ft*1.1)*.5+sin((worldFish.x+worldFish.z)*.15+ft*.7)*.45+.22;
+     vec4 mvPosition=viewMatrix*worldFish;
+     gl_Position=projectionMatrix*mvPosition;`);
+ };
+ strand.children[0].material=fishMat;
+ const shine=glow(cluster,c,7.8,.78,0,.26,0);shine.scale.y=3.75;
+ return cluster;
+});
+const beacon=new THREE.Group();
+oval(beacon,signal,.235,.22,.235,0,1.23,0);
+glow(beacon,0xff2d18,5.6,1.45,0,1.45,0);
+const reflection=glow(beacon,0xff3722,3,.84,0,-.09,1.27);reflection.scale.x=1.38;
+function spawn(at){
+ const level=Math.min(1,-at/1500),px=x+(Math.random()-.5)*46;
+ if(Math.random()<.42+level*.22){
+   const m=proto.clone();m.position.set(px,0,at);
+   const l=beacon.clone();m.add(l);
+   m.userData.l=l;mines.push(m);scene.add(m);
+ }
+ const r=Math.random(),t=r<.6?0:r<.9?1:2,s=schools[t].clone();
+ s.userData.t=t;s.position.set(x+(Math.random()-.5)*44,0,at-4);scene.add(s);fish.push(s);
 }
 const lives = () => k.side('Hull ' + '●'.repeat(hp) + '○'.repeat(3 - hp));
-function burst(p, c, n) { for (let i = 0; i < n; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.25, .25, .25), new THREE.MeshBasicMaterial({ color: c })); b.position.copy(p); b.userData.v = new THREE.Vector3((Math.random() - .5) * 12, 4 + Math.random() * 7, (Math.random() - .5) * 12); b.userData.t = .9; scene.add(b); bits.push(b); } }
+
+function burst(p,c,n){splash.emit(p,c,n,n===8?.139:.245,n===8?5:8,.8)}
 x = 0; z = 0; v = 6; turn = 0; hurt = 0; hp = 3; for (let i = 0; i < 12; i++) spawn(-22 - i * 9);
 function frame(k, dt, t) {
   if (k.on) {
     let s = (k.right() ? 1 : 0) - (k.left() ? 1 : 0); if (k.ptr.down) s = Math.max(-1, Math.min(1, k.ptr.x * 2.2));
     turn += (s - turn) * Math.min(1, dt * 5); v = Math.min(30, 13 - z / 110) * (k.up() ? 1.3 : k.down() ? .7 : 1); x += turn * 17 * dt; hurt = Math.max(0, hurt - dt);
   } else { turn *= .96; v = 6; }
-  z -= v * dt; boat.position.set(x, wave(x, z, t), z); boat.rotation.set(Math.sin(t * 1.7) * .05, -turn * .42, -turn * .2 + Math.sin(t * 1.2) * .05); boat.visible = !(hurt > 0 && Math.sin(t * 40) > 0); net.scale.setScalar(1 + Math.min(.7, score / 1500 || 0));
-  sea.position.set(Math.round(x / 2.5) * 2.5, 0, Math.round((z - 45) / 2.5) * 2.5); const a = seaG.attributes.position.array; for (let i = 0; i < a.length; i += 3) a[i + 1] = wave(base[i] + sea.position.x, base[i + 2] + sea.position.z, t); seaG.attributes.position.needsUpdate = true;
+  z -= v * dt; boat.position.set(x, wave(x, z, t), z); boat.rotation.set(Math.sin(t * 1.7) * .05, -turn * .42, -turn * .2 + Math.sin(t * 1.2) * .05); 
+  water.clock.value=t;water.ship.value.copy(boat.position);water.heading.value=boat.rotation.y;
+  lampLight.intensity=hurt&&!reduce.matches?11+Math.sin(t*17)*8:11;
+  const fill=Math.min(1,(score||0)/480);
+  sack.scale.x=1+fill*.13;catchLight.material.opacity=.32+fill*.52;
+  catchFish.forEach((f,i)=>f.visible=i<Math.min(9,Math.ceil(9*fill)+2));
+  sea.position.set(Math.round(x / 2.5) * 2.5, 0, Math.round((z - 45) / 2.5) * 2.5);
   while (fish.length < 16) spawn(Math.min(z - 105, (fish.at(-1)?.position.z ?? z) - 8));
   fish = fish.filter((f) => { f.position.y = wave(f.position.x, f.position.z, t) + .35; f.rotation.y = t * 1.5; const d = Math.hypot(f.position.x - x, f.position.z - z); if (k.on && d < 3.3) { const t = f.userData.t; score += kinds[t][1]; k.score(score); k.beep(440 * (1 + t * .35), .16, 'triangle', .12, 880 * (1 + t * .35)); burst(f.position, kinds[t][0], 8); scene.remove(f); return false; } if (f.position.z > z + 16) { scene.remove(f); return false; } return true; });
-  mines = mines.filter((m) => { m.position.y = wave(m.position.x, m.position.z, t) + .3; m.rotation.y = t * .4; m.userData.l.visible = Math.sin(t * 7) > -.2; if (k.on && !hurt && Math.hypot(m.position.x - x, m.position.z - z) < 2.5) { burst(m.position, 0xff8a3c, 26); k.beep(120, .4, 'sawtooth', .16, 40); scene.remove(m); hp--; hurt = 1.4; lives(); if (!hp) k.end('Sunk'); return false; } if (m.position.z > z + 16) { scene.remove(m); return false; } return true; });
-  bits = bits.filter((b) => { b.userData.v.y -= 18 * dt; b.position.addScaledVector(b.userData.v, dt); if ((b.userData.t -= dt) < 0) { scene.remove(b); return false; } return true; });
-  cam.position.lerp(new THREE.Vector3(x * .92, 13, z + 17), Math.min(1, dt * 6)); if (cam.position.z > z + 40) cam.position.set(x, 13, z + 17); cam.lookAt(x, 1, z - 9); disc.position.set(x - 34, 30, z - 150); disc.lookAt(cam.position); moon.position.set(x - 14, 26, z - 12); moon.target.position.set(x, 0, z - 4);
+  mines = mines.filter((m) => { m.position.y = wave(m.position.x, m.position.z, t) + .3; m.rotation.y = t * .4; m.userData.l.children[1].material.opacity=reduce.matches?1.2:1.17+Math.sin(t*7)*.44;
+    if(k.on&&!m.userData.passed&&m.position.z>=z){
+      m.userData.passed=true;
+      if(Math.abs(m.position.x-x)>2.5&&Math.abs(m.position.x-x)<3.45)splash.emit(m.position,0xb9e6ff,6,.12,4,.6);
+    } if (k.on && !hurt && Math.hypot(m.position.x - x, m.position.z - z) < 2.5) { burst(m.position, 0xff8a3c, 26); k.beep(120, .4, 'sawtooth', .16, 40); scene.remove(m); hp--; hurt = 1.4; lives(); if (!hp) k.end('Sunk'); return false; } if (m.position.z > z + 16) { scene.remove(m); return false; } return true; });
+
+  splash.move(dt,18);
+  cam.position.lerp(new THREE.Vector3(x * .92, 13, z + 17), Math.min(1, dt * 6)); if (cam.position.z > z + 40) cam.position.set(x, 13, z + 17); cam.lookAt(x, 1, z - 9); 
+  const narrow=cam.aspect<1;
+  disc.position.set(x-(narrow?27:46),narrow?23:8,z-146);disc.lookAt(cam.position);
+  mist.position.set(x,3,z-133);mist.lookAt(cam.position);
+  moon.position.set(x-14,26,z-12);moon.target.position.set(x,0,z-4);
 }
 k.run();
 </script></body></html>
