@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night Haul</title></head><body><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:600 18px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block}
+#hud{position:fixed;inset:16px 20px auto;display:flex;justify-content:space-between;font-size:30px;font-weight:800;text-shadow:0 2px 8px #0008;pointer-events:none;font-variant-numeric:tabular-nums}#hud span+span{font-size:18px;opacity:.85}
+#msg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:10px;padding:20px;background:#0006;cursor:pointer}#msg[hidden]{display:none}#msg h1{font-size:clamp(38px,8vw,76px);line-height:1;margin:0;letter-spacing:-.02em}#msg p{margin:0 auto;max-width:30em}#msg b{justify-self:center;margin-top:12px;background:#fff;color:#111;padding:12px 26px;border-radius:99px}</style>
+<div id="hud"><span id="score"></span><span id="side"></span></div><div id="msg"></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script>
+window.Kit = (THREE, o) => {
+  const $ = (i) => document.getElementById(i), keys = {}, ptr = { x: 0, y: 0, down: false };
+  const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = THREE.PCFShadowMap; document.body.prepend(r.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(o.fov || 55, 1, 0.1, 600);
+  const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = (o.fov || 55) * (cam.aspect < 1 ? 1.35 : 1); cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+  let ac, on = false, over = 0, score = 0, best = +(localStorage.getItem('best') || 0);
+  const k = { scene, cam, r, keys, ptr, get on() { return on; },
+    beep(f, d = 0.12, type = 'triangle', v = 0.12, to = f) { if (!ac) return; const g = ac.createGain(), s = ac.createOscillator(), t = ac.currentTime; s.type = type; s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(g).connect(ac.destination); s.start(); s.stop(t + d); },
+    score(n) { score = n; $('score').textContent = n.toLocaleString('en-US'); }, side(t) { $('side').textContent = t; },
+    end(why) { if (!on) return; on = false; over = performance.now(); if (score > best) { best = score; localStorage.setItem('best', best); } window.trawl?.submitScore(score); k.beep(220, 0.5, 'sawtooth', 0.1, 60); setTimeout(() => card(why, `${score.toLocaleString('en-US')} points. Best ${best.toLocaleString('en-US')}.`, 'Go again'), 500); } };
+  const card = (h, p, b) => { const m = $('msg'); m.replaceChildren(...[['h1', h], ['p', p], ['b', b]].map(([t, x]) => Object.assign(document.createElement(t), { textContent: x }))); m.hidden = false; };
+  const start = () => { if (on || performance.now() - over < 700) return false; ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); $('msg').hidden = true; k.score(0); k.side(''); on = true; o.start(k); k.beep(330, 0.18, 'triangle', 0.1, 660); return true; };
+  addEventListener('keydown', (e) => { if (e.repeat) return; keys[e.code] = true; if (!on) { if (/Space|Enter|Arrow|Key[WASD]/.test(e.code)) start(); } else o.press?.(k, e.code); });
+  addEventListener('keyup', (e) => { keys[e.code] = false; }); addEventListener('blur', () => { for (const c in keys) keys[c] = false; ptr.down = false; });
+  const mv = (e) => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = 1 - e.clientY / innerHeight * 2; };
+  addEventListener('pointermove', mv); addEventListener('pointerdown', (e) => { mv(e); ptr.down = true; ptr.touch = e.pointerType !== 'mouse'; if (!on) start(); else o.press?.(k, 'Tap'); }); addEventListener('pointerup', () => { ptr.down = false; });
+  k.left = () => keys.ArrowLeft || keys.KeyA; k.right = () => keys.ArrowRight || keys.KeyD; k.up = () => keys.ArrowUp || keys.KeyW; k.down = () => keys.ArrowDown || keys.KeyS;
+  card(o.title, o.how, 'Play'); k.score(0); let last = performance.now();
+  k.run = () => r.setAnimationLoop((t) => { const dt = Math.min(0.04, Math.max(0, (t - last) / 1000)); last = t; o.frame(k, dt, t / 1000); r.render(scene, cam); });
+  return k;
+};
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, flatShading: true, ...o }), box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b; };
+let fish = [], mines = [], bits = [], boat, x, z, v, hp, score, hurt, turn;
+const k = Kit(THREE, { title: 'Night Haul', how: 'Steer with the arrow keys or your finger. Net the glowing shoals. Miss the mines.', fov: 50, shadows: true, start() { x = z = turn = 0; v = 13; hp = 3; score = hurt = 0; for (const o of [...fish, ...mines]) k.scene.remove(o); fish = []; mines = []; for (let i = 0; i < 16; i++) spawn(-34 - i * 9); lives(); }, frame });
+const { scene, cam } = k; scene.background = new THREE.Color(0x0a2438); scene.fog = new THREE.Fog(0x0a2438, 45, 125);
+scene.add(new THREE.HemisphereLight(0x7fb4d8, 0x123a52, 2.3));
+const moon = new THREE.DirectionalLight(0xbfd9ff, 1.7); moon.position.set(-14, 26, -12); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); scene.add(moon, moon.target);
+const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: 0xffefc4, fog: false })); scene.add(disc);
+const seaG = new THREE.PlaneGeometry(170, 190, 68, 76); seaG.rotateX(-Math.PI / 2); const base = seaG.attributes.position.array.slice(), sea = new THREE.Mesh(seaG, M(0x12597a, { roughness: .42, metalness: .1 })); scene.add(sea);
+const wave = (a, b, t) => Math.sin(a * .33 + t * 1.3) * .42 + Math.sin(b * .27 - t * 1.1) * .5 + Math.sin((a + b) * .15 + t * .7) * .45;
+boat = new THREE.Group();
+const hs = new THREE.Shape(); hs.moveTo(-1.25, 2.4); hs.lineTo(1.25, 2.4); hs.lineTo(1.4, -1); hs.quadraticCurveTo(1.2, -2.9, 0, -3.8); hs.quadraticCurveTo(-1.2, -2.9, -1.4, -1); hs.closePath();
+const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 1.1, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 1 }), M(0xd8432b)); hull.rotation.x = Math.PI / 2; hull.position.y = 1.15; hull.castShadow = true;
+const deck = new THREE.Mesh(new THREE.ShapeGeometry(hs), M(0xc99a5b)); deck.rotation.x = Math.PI / 2; deck.material.side = THREE.DoubleSide; deck.position.y = 1.34;
+boat.add(hull, deck, box(1.7, 1.5, 1.6, M(0xf6efe0), 0, 2.1, .2), box(2, .2, 1.9, M(0x17435a), 0, 2.95, .2), box(1.3, .5, .06, M(0xffe08a, { emissive: 0xffc94a, emissiveIntensity: 1.6 }), 0, 2.35, -.63), box(.12, 3, .12, M(0x2a2a2a), 0, 3.4, 1.3), box(3.6, .1, .1, M(0x2a2a2a), 0, 3.4, 1.9), box(.4, .8, .4, M(0xffc400), .5, 3.4, .5));
+const net = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.4, 10, 4, true), new THREE.MeshBasicMaterial({ color: 0xffd98a, wireframe: true, transparent: true, opacity: .55 })); net.rotation.x = -Math.PI / 2; net.position.set(0, .5, 4.6); boat.add(net);
+const lamp = new THREE.SpotLight(0xffe2a0, 420, 60, .5, .7, 1.4); lamp.position.set(0, 4, -1); lamp.target.position.set(0, 0, -18); boat.add(lamp, lamp.target); scene.add(boat);
+const fg = new THREE.ConeGeometry(.3, 1, 5); fg.rotateX(Math.PI / 2); const kinds = [[0x5ff2d0, 10], [0xffd24a, 25], [0xff7ac8, 60]], fm = kinds.map(([c]) => M(c, { emissive: c, emissiveIntensity: 1.1 })), glow = kinds.map(([c]) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
+const mg = new THREE.IcosahedronGeometry(1, 1), sg = new THREE.ConeGeometry(.17, .6, 5), mm = M(0x1a1f29, { metalness: .4 }), red = M(0xff3b30, { emissive: 0xff2010, emissiveIntensity: 2 });
+function spawn(at) {
+  const level = Math.min(1, -at / 1500), px = x + (Math.random() - .5) * 46;
+  if (Math.random() < .42 + level * .22) { const m = new THREE.Group(), b = new THREE.Mesh(mg, mm); b.castShadow = true; m.add(b); for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) { const s = new THREE.Mesh(sg, mm); s.position.set(...d).multiplyScalar(1.15); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d)); m.add(s); } const l = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 8), red); l.position.set(.5, .95, 0); m.add(l); m.userData.l = l; m.position.set(px, 0, at); scene.add(m); mines.push(m); }
+  const r = Math.random(), t = r < .6 ? 0 : r < .9 ? 1 : 2, s = new THREE.Group(); for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(fg, fm[t]); f.position.set(Math.cos(i * .9) * (.6 + i % 3 * .45), 0, Math.sin(i * .9) * (.6 + i % 3 * .45)); f.rotation.y = -i * .9; s.add(f); }
+  const g = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), glow[t]); g.rotation.x = -Math.PI / 2; g.position.y = .25; s.add(g); s.userData.t = t; s.position.set(x + (Math.random() - .5) * 44, 0, at - 4); scene.add(s); fish.push(s);
+}
+const lives = () => k.side('Hull ' + '●'.repeat(hp) + '○'.repeat(3 - hp));
+function burst(p, c, n) { for (let i = 0; i < n; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.25, .25, .25), new THREE.MeshBasicMaterial({ color: c })); b.position.copy(p); b.userData.v = new THREE.Vector3((Math.random() - .5) * 12, 4 + Math.random() * 7, (Math.random() - .5) * 12); b.userData.t = .9; scene.add(b); bits.push(b); } }
+x = 0; z = 0; v = 6; turn = 0; hurt = 0; hp = 3; for (let i = 0; i < 12; i++) spawn(-22 - i * 9);
+function frame(k, dt, t) {
+  if (k.on) {
+    let s = (k.right() ? 1 : 0) - (k.left() ? 1 : 0); if (k.ptr.down) s = Math.max(-1, Math.min(1, k.ptr.x * 2.2));
+    turn += (s - turn) * Math.min(1, dt * 5); v = Math.min(30, 13 - z / 110) * (k.up() ? 1.3 : k.down() ? .7 : 1); x += turn * 17 * dt; hurt = Math.max(0, hurt - dt);
+  } else { turn *= .96; v = 6; }
+  z -= v * dt; boat.position.set(x, wave(x, z, t), z); boat.rotation.set(Math.sin(t * 1.7) * .05, -turn * .42, -turn * .2 + Math.sin(t * 1.2) * .05); boat.visible = !(hurt > 0 && Math.sin(t * 40) > 0); net.scale.setScalar(1 + Math.min(.7, score / 1500 || 0));
+  sea.position.set(Math.round(x / 2.5) * 2.5, 0, Math.round((z - 45) / 2.5) * 2.5); const a = seaG.attributes.position.array; for (let i = 0; i < a.length; i += 3) a[i + 1] = wave(base[i] + sea.position.x, base[i + 2] + sea.position.z, t); seaG.attributes.position.needsUpdate = true;
+  while (fish.length < 16) spawn(Math.min(z - 105, (fish.at(-1)?.position.z ?? z) - 8));
+  fish = fish.filter((f) => { f.position.y = wave(f.position.x, f.position.z, t) + .35; f.rotation.y = t * 1.5; const d = Math.hypot(f.position.x - x, f.position.z - z); if (k.on && d < 3.3) { const t = f.userData.t; score += kinds[t][1]; k.score(score); k.beep(440 * (1 + t * .35), .16, 'triangle', .12, 880 * (1 + t * .35)); burst(f.position, kinds[t][0], 8); scene.remove(f); return false; } if (f.position.z > z + 16) { scene.remove(f); return false; } return true; });
+  mines = mines.filter((m) => { m.position.y = wave(m.position.x, m.position.z, t) + .3; m.rotation.y = t * .4; m.userData.l.visible = Math.sin(t * 7) > -.2; if (k.on && !hurt && Math.hypot(m.position.x - x, m.position.z - z) < 2.5) { burst(m.position, 0xff8a3c, 26); k.beep(120, .4, 'sawtooth', .16, 40); scene.remove(m); hp--; hurt = 1.4; lives(); if (!hp) k.end('Sunk'); return false; } if (m.position.z > z + 16) { scene.remove(m); return false; } return true; });
+  bits = bits.filter((b) => { b.userData.v.y -= 18 * dt; b.position.addScaledVector(b.userData.v, dt); if ((b.userData.t -= dt) < 0) { scene.remove(b); return false; } return true; });
+  cam.position.lerp(new THREE.Vector3(x * .92, 13, z + 17), Math.min(1, dt * 6)); if (cam.position.z > z + 40) cam.position.set(x, 13, z + 17); cam.lookAt(x, 1, z - 9); disc.position.set(x - 34, 30, z - 150); disc.lookAt(cam.position); moon.position.set(x - 14, 26, z - 12); moon.target.position.set(x, 0, z - 4);
+}
+k.run();
+</script></body></html>
